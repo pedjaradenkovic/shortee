@@ -21,3 +21,5 @@ Every page has a header and the page content.
 
 # page-not-found
 A request for a path that matches no page returns HTTP 404 and shows an error :Alert: `Page not found` in the page layout.
+- Below the :Alert:, not inside it, is a link `Back to the home page` to `/`.
+- The link opens in the same tab and looks like a button in :PrimaryColor:, right-aligned.

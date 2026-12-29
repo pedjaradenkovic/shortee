@@ -8,4 +8,7 @@ func_id: page-not-found
 # unknown-nested-path
 `GET /no/such/page` returns HTTP 404 and the page shows `Page not found` and the header link `Shortee`.
 
+# link-to-home-page
+The page at `/no/such/page` has a link `Back to the home page` with `href="/"` and no `target="_blank"`, after the :Alert: `Page not found` and not inside it.
+
 ***acceptance tests***
