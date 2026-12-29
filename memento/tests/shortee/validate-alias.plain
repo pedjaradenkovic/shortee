@@ -24,6 +24,14 @@ After creating a short URL for `https://example.com/first` with the alias `taken
 After creating a short URL for `https://example.com/lower` with the alias `case-alias`, submitting :ShortenForm: with URL `https://example.com/upper` and alias `Case-Alias` shows `Your new URL has been created successfully!`.
 - Without following redirects, `GET /case-alias` returns HTTP 308 with `Location` `https://example.com/lower`, and `GET /Case-Alias` with `Location` `https://example.com/upper`.
 
+# health-check-alias-taken
+Submitting :ShortenForm: with URL `https://example.com/health` and alias `healthz` shows `Alias is already taken` under the alias field.
+- `Your new URL has been created successfully!` is not shown.
+
+# health-check-alias-case-differs
+Submitting :ShortenForm: with URL `https://example.com/health` and alias `Healthz` shows `Your new URL has been created successfully!`.
+- `GET /Healthz`, without following redirects, returns HTTP 308 with `Location` `https://example.com/health`.
+
 # both-fields-rejected
 Submitting :ShortenForm: with URL `not a url` and alias `x` shows `URL does not have a valid format` under the URL field and `Alias must be 3 to 50 letters, digits or hyphens` under the alias field.
 - Both textboxes have `aria-invalid="true"` and still hold the submitted values.

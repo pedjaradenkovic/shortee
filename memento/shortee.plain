@@ -81,11 +81,17 @@ Below the success :Alert:, :ResultArea: shows two entries, separated by horizont
 - Under each link: `<n> characters`, where `<n>` is the length of that URL.
 - The `New URL` entry has a small outlined `Copy` button with a copy icon. Clicking it puts the :ShortenedUrl: on the clipboard; the button then reads `Copied` with a check icon for 2 seconds, and `Copy` again after.
 
+# health-check
+`GET /healthz` returns HTTP 200 with the content type `application/json` and the body `{"status":"ok"}`.
+- It reports only that :App: answers requests; it does not check `links.jsonl`.
+- The path is case-sensitive: `/Healthz` is not the health check.
+
 # redirect-alias
 `GET /<alias>` for a :ShortUrl: returns HTTP 308 with the `Location` header set to its `url`; when no :ShortUrl: has that alias, it returns the same HTTP 404 `Page not found` page as any unknown path.
+- `GET /healthz` is always the health check, even when a :ShortUrl: has the alias `healthz`.
 
 # keep-links
-Every :ShortUrl: outlives the running :App:: after a restart, or once another version of :App: replaces it, `GET /<alias>` still redirects to its `url`.
+Every :ShortUrl: outlives the running :App:: after a restart, or once another version of :App: replaces it, `GET /<alias>` still redirects to its `url`, except for the alias `healthz`.
 - This includes a stored `url` that :ShortenForm: rejects, e.g. `mailto:someone@example.com`.
 - The success :Alert: shows only once the :ShortUrl: is stored.
 - When a :ShortUrl: cannot be stored, the response is HTTP 500 without a :ShortenedUrl:, and :App: keeps running.
@@ -100,7 +106,7 @@ After a successful submission, :ResultArea: ends with a link `Shorten another` t
 # validate-alias
 :ShortenForm: rejects an alias field value that, after removing surrounding whitespace, is not empty and is invalid or taken: nothing is stored, and the page still shows :ShortenForm:, with the submitted values in the URL field and the alias field.
 - A valid alias has 3 to 50 characters, each one of `A`-`Z`, `a`-`z`, `0`-`9`, `-`; for any other value the message is `Alias must be 3 to 50 letters, digits or hyphens`.
-- A valid alias is taken when a :ShortUrl: has it, even one with the same `url`, or when :App: itself serves a page or file at `/<alias>`; the message is `Alias is already taken`.
+- A valid alias is taken when a :ShortUrl: has it, even one with the same `url`, or when :App: itself serves a page, a file or the health check at `/<alias>`; the message is `Alias is already taken`.
 - The message shows in red under the alias field, which has `aria-invalid="true"` and a red outline; :ResultArea: shows nothing about the alias.
 - The URL and the alias are both checked on every submission; when both are rejected, both errors show.
 - A page with a rejected alias looks like [home-invalid-alias](resources/design/home-invalid-alias.png).
