@@ -1,7 +1,7 @@
 // Tests of design-section.mjs. Run: node --test .github/factory/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { designSection } from './design-section.mjs';
+import { changedImages, designSection } from './design-section.mjs';
 
 const opts = { repo: 'owner/shortee' };
 const at = (commit, file) => `https://github.com/owner/shortee/blob/${commit}/memento/${file}?raw=true`;
@@ -27,4 +27,16 @@ test('changed, new and deleted mockups are shown before and after', () => {
   assert.ok(rows[0].includes('| (none) |') && rows[0].includes(at('a222', 'resources/design/about.png')));
   assert.ok(rows[1].includes(at('b111', 'resources/design/home.png')) && rows[1].includes(at('a222', 'resources/design/home.png')));
   assert.ok(rows[2].includes(at('b111', 'resources/design/old.png')) && rows[2].includes('(deleted)'));
+});
+
+test('the images of a git diff, as resources of the memento folder', () => {
+  const diff = ['M\tmemento/resources/design/home.png', 'A\tmemento/resources/design/new.jpg', 'D\tmemento/resources/design/old.png',
+    'M\tmemento/shortee.plain', 'M\tmementoX/a.png', ''].join('\n');
+  const check = changedImages(diff, 'memento/');
+  assert.deepEqual(check.resources, [
+    { file: 'resources/design/home.png', kind: 'changed', image: 'png' },
+    { file: 'resources/design/new.jpg', kind: 'new', image: 'jpeg' },
+    { file: 'resources/design/old.png', kind: 'deleted', image: 'png' },
+  ]);
+  assert.ok(designSection(check, 'b', 'a', opts).includes(at('a', 'resources/design/new.jpg')));
 });

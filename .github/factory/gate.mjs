@@ -150,6 +150,37 @@ async function main() {
       if (!pull) await refuse('The factory has no open pull request for this issue yet: wait until its preview is ready.');
       go({ mode: 'ship', issue: issue.number, pr: pull.number, reply: issue.number, starter });
     }
+    // The starter approves the mockups that the job design showed: the factory regenerates the commit they saw (the
+    // last comment <!-- factory-design-wait <commit> --> on the pull request), if the pull request still ends there.
+    if (label === LABELS.approveDesign.name) {
+      const refuse = async (why) => {
+        await request(`/issues/${issue.number}/labels/${encodeURIComponent(LABELS.approveDesign.name)}`, { method: 'DELETE' }).catch(() => {});
+        await comment(issue.number, `🚫 **Design not approved.** ${why}`);
+        skip(`Design not approved: ${why}`);
+      };
+      const starter = await starterOf(issue.number);
+      if (!hasLabel(issue, LABELS.build.name) || !starter) {
+        await refuse(`The factory is not working on this issue: add the label \`${LABELS.build.name}\` first.`);
+      }
+      if (!same(actor, starter)) {
+        await refuse(`Only ${starter}, who started the factory on this issue (with the label \`${LABELS.build.name}\`), can approve its design.`);
+      }
+      if (!ROLES_THAT_CAN_LABEL.includes(await roleOf(actor))) {
+        await refuse(`${actor} can no longer add labels in this repository.`);
+      }
+      if (!hasLabel(issue, LABELS.design.name)) await refuse('The factory is not waiting for a design approval on this issue.');
+      const pull = await factoryPull(issue.number);
+      if (!pull) await refuse('The factory has no open pull request for this issue.');
+      const shown = (await all(`/issues/${pull.number}/comments`))
+        .filter((c) => c.user?.login === 'github-actions[bot]')
+        .map((c) => (c.body ?? '').match(/^<!-- factory-design-wait ([0-9a-f]{40}) -->/)?.[1])
+        .filter(Boolean)
+        .pop();
+      if (!shown || shown !== pull.head.sha) {
+        await refuse(`Pull request #${pull.number} changed after the factory showed its design: wait for the factory to show the new one, then approve it.`);
+      }
+      go({ mode: 'design', issue: issue.number, pr: pull.number, reply: pull.number, starter, commit: shown });
+    }
     skip(`The label ${label} starts nothing.`);
   }
 

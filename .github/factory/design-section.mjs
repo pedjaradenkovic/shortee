@@ -1,17 +1,32 @@
 // Writes the section Design of a pull request of the factory: every mockup (an image resource of the memento) that the
 // change adds, changes or deletes, as it was before and as it is after, side by side. This is where a person sees the
-// new look before trying the preview.
+// new look, and approves it before the code is regenerated (the label factory:approve-design).
 //
-// The images come from the result of memento-check (check.json: its resources with `image`, as paths from the folder
-// of the top module) and are shown from the repository at the commit before the change and at the commit of the pull
-// request. It prints nothing when no image changed.
+// The images are the PNG and JPEG files of the memento folder that differ between the two commits (git diff), shown
+// from the repository at each commit. It prints nothing when no image changed.
 //
-// Usage: node design-section.mjs <check.json> <commit before> <commit after>   (Markdown on stdout)
+// Usage: node design-section.mjs <commit before> <commit after> <memento folder>   (in a clone that has both commits;
+//        Markdown on stdout)
 // Environment: GITHUB_REPOSITORY, GITHUB_SERVER_URL (default https://github.com).
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 const KINDS = { new: 'new', changed: 'changed', deleted: 'deleted' };
+
+const STATUS = { A: 'new', M: 'changed', D: 'deleted' };
+
+// The images in the output of `git diff --name-status --no-renames -- <folder>`, as resources of a top module in that
+// folder: { spec, resources: [{ file, kind, image }] }.
+export function changedImages(nameStatus, folder) {
+  const dir = folder.replace(/\/+$/, '');
+  const resources = [];
+  for (const line of nameStatus.split('\n')) {
+    const [status, file] = line.split('\t');
+    if (!file || !STATUS[status[0]] || !/\.(png|jpe?g)$/i.test(file) || !file.startsWith(`${dir}/`)) continue;
+    resources.push({ file: file.slice(dir.length + 1), kind: STATUS[status[0]], image: /\.png$/i.test(file) ? 'png' : 'jpeg' });
+  }
+  return { spec: `${dir}/top.plain`, resources };
+}
 
 export function designSection(check, before, after, { repo, server = 'https://github.com' }) {
   const images = (check.resources ?? []).filter((r) => r.image || /\.(png|jpe?g)$/i.test(r.file));
@@ -35,12 +50,13 @@ export function designSection(check, before, after, { repo, server = 'https://gi
 }
 
 if (process.argv[1]?.endsWith('design-section.mjs')) {
-  const [checkFile, before, after] = process.argv.slice(2);
-  if (!checkFile || !before || !after) {
-    console.error('usage: design-section.mjs <check.json> <commit before> <commit after>');
+  const [before, after, folder] = process.argv.slice(2);
+  if (!before || !after || !folder) {
+    console.error('usage: design-section.mjs <commit before> <commit after> <memento folder>');
     process.exit(2);
   }
-  const text = designSection(JSON.parse(readFileSync(checkFile, 'utf8')), before, after, {
+  const diff = execFileSync('git', ['diff', '--name-status', '--no-renames', before, after, '--', folder], { encoding: 'utf8' });
+  const text = designSection(changedImages(diff, folder), before, after, {
     repo: process.env.GITHUB_REPOSITORY,
     server: process.env.GITHUB_SERVER_URL || 'https://github.com',
   });
