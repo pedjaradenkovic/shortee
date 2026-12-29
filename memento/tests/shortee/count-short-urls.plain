@@ -1,0 +1,31 @@
+---
+module: shortee
+func_id: count-short-urls
+---
+
+***conformance tests***
+
+# count-grows
+:App: starts without a `links.jsonl`; `GET /` shows `0 short URLs created` after :ShortenForm: and before the `<footer>`.
+- After creating a short URL with the alias field empty, `GET /` shows `1 short URL created`.
+- After creating another one with the alias `count-chosen`, `GET /` shows `2 short URLs created`.
+
+# no-count-after-success
+The page that shows `Your new URL has been created successfully!` contains neither `short URL created` nor `short URLs created`.
+
+# count-after-rejection
+After creating one short URL, submitting :ShortenForm: with URL `not a url` shows `1 short URL created` after :ShortenForm:, and so does `GET /` after that.
+
+# visit-not-counted
+After creating a short URL with the alias `count-visit` and requesting `GET /count-visit` without following redirects, `GET /` shows `1 short URL created`.
+
+# count-after-restart
+After creating two short URLs and restarting :App:, `GET /` shows `2 short URLs created`.
+
+# alias-counted-once
+:App: starts with a `links.jsonl` of three `link-created` lines: two with the alias `Twice12345` and one with the alias `Single1234`; `GET /` shows `2 short URLs created`.
+
+# no-thousands-separator
+:App: starts with a `links.jsonl` of 1234 `link-created` lines with different aliases; `GET /` shows `1234 short URLs created`.
+
+***acceptance tests***

@@ -53,7 +53,7 @@ base:
 
 ***test reqs***
 
-- :ConformanceTests: of `keep-links` do not use the :App: at :BaseUrl:: each starts its own with `node dist/server.js` in the working directory of the test run, on a free port, with `APP_BASE_URL` set to that port's origin and a temporary `DATA_DIR`, and stops it at the end. A restart keeps the port and `DATA_DIR`.
+- :ConformanceTests: of `keep-links` and `count-short-urls` do not use the :App: at :BaseUrl:: each starts its own with `node dist/server.js` in the working directory of the test run, on a free port, with `APP_BASE_URL` set to that port's origin and a temporary `DATA_DIR`, and stops it at the end. A restart keeps the port and `DATA_DIR`.
 
 - :ConformanceTests: that start :App: with a prepared `links.jsonl` write its lines themselves, in the format that the implementation reqs give, not with code of :App:.
 
@@ -102,3 +102,12 @@ After a successful submission, :ResultArea: ends with a link `Shorten another` t
 - The message shows in red under the alias field, which has `aria-invalid="true"` and a red outline; :ResultArea: shows nothing about the alias.
 - The URL and the alias are both checked on every submission; when both are rejected, both errors show.
 - When several submissions ask for the same free alias at the same time, one gets it and the others are rejected as taken.
+
+# count-short-urls
+Directly below :ShortenForm:, above :ResultArea:, the home page shows `<n> short URLs created`, where `<n>` is the number of all stored :ShortUrl: items when the page is rendered.
+- For exactly one, the text is `1 short URL created`; for none, `0 short URLs created`.
+- `<n>` has no thousands separator, e.g. `1234 short URLs created`.
+- It includes every :ShortUrl: stored before :App: started; each alias counts once.
+- It shows wherever :ShortenForm: shows, also after a rejected submission; the page with the success :Alert: does not show it.
+- It does not update while the page is open.
+- It is one centered line of 14 px `#a1a1aa` text.
