@@ -20,6 +20,11 @@ After creating a short URL for `https://example.com/first` with the alias `taken
 - `Your new URL has been created successfully!` is not shown.
 - `GET /taken-alias`, without following redirects, returns HTTP 308 with `Location` `https://example.com/first`.
 
+# health-check-alias-rejected
+Submitting :ShortenForm: with URL `https://example.com/health` and alias `healthz` shows `Alias is already taken` under the alias field.
+- The alias textbox has `aria-invalid="true"` and still holds `healthz`; the URL textbox still holds `https://example.com/health`.
+- `Your new URL has been created successfully!` is not shown.
+
 # alias-case-differs
 After creating a short URL for `https://example.com/lower` with the alias `case-alias`, submitting :ShortenForm: with URL `https://example.com/upper` and alias `Case-Alias` shows `Your new URL has been created successfully!`.
 - Without following redirects, `GET /case-alias` returns HTTP 308 with `Location` `https://example.com/lower`, and `GET /Case-Alias` with `Location` `https://example.com/upper`.

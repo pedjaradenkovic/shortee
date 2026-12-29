@@ -1,0 +1,11 @@
+---
+module: shortee
+func_id: health-check
+---
+
+***conformance tests***
+
+# health-check-answers-ok
+`GET /healthz`, without following redirects, returns HTTP 200 with the content type `application/json`, with or without a `charset` parameter, and a JSON body with exactly one field: `status` with the value `ok`.
+
+***acceptance tests***
