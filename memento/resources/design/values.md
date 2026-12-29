@@ -23,7 +23,7 @@ a slash.
 
 ## Buttons
 
-- Main button (`Shorten it`, `Shorten another`): right-aligned, background `#e0ff6e`, 16/24 bold text in `#090909`,
+- Main button (`Shorten URL`, `Shorten another`): right-aligned, background `#e0ff6e`, 16/24 bold text in `#090909`,
   radius 8, padding 10 above and below and 20 left and right. 90% opacity on hover; 60% when disabled, with the
   spinner 8 left of the text.
 - Small button (`Copy`): 14/20 text, 1 border in `#3f3f46` that turns `#e0ff6e` on hover, radius 6, padding 6 above
