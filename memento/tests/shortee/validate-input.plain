@@ -8,6 +8,7 @@ func_id: validate-input
 # url-bad-format
 Submitting :ShortenForm: with URL `not a url` shows `URL does not have a valid format` under the URL field.
 - The URL textbox has `aria-invalid="true"` and still holds `not a url`.
+- The text `Paste a long link that starts with http:// or https://` shows between the URL textbox and that message.
 - `Your new URL has been created successfully!` is not shown.
 
 # alias-kept-after-bad-url

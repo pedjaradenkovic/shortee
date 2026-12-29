@@ -17,7 +17,8 @@ base:
 
 - :ShortenForm: is the form on the home page, below the hero, with browser autocomplete off.
   - URL field: label `URL` followed by a red `*`, input named `url`, type `url`, required
-  - alias field, below the URL field: label `Alias`, input named `alias`, type `text`, optional, with no length or pattern check in the browser
+  - URL hint, directly under the URL field: the text `Paste a long link that starts with http:// or https://`, 14 px, `#a1a1aa`, always visible; the `aria-describedby` of the URL field refers to it
+  - alias field, below the URL hint: label `Alias`, input named `alias`, type `text`, optional, with no length or pattern check in the browser
   - a `Shorten it` button in :PrimaryColor:, right-aligned
 
 - :ResultArea: is the area below the hero, and below :ShortenForm: when the page has it, that shows the outcome of the last submission.
@@ -69,7 +70,7 @@ base:
 
 # validate-input
 :ShortenForm: rejects an invalid URL field value: nothing is stored, and the page still shows :ShortenForm:, with the submitted values in the URL field and the alias field.
-- A value that, after removing surrounding whitespace, is not an absolute URL starting with `http://` or `https://`, in upper or lower case: :ResultArea: stays empty, the message `URL does not have a valid format` shows in red under the URL field, and the URL field has `aria-invalid="true"` and a red outline.
+- A value that, after removing surrounding whitespace, is not an absolute URL starting with `http://` or `https://`, in upper or lower case: :ResultArea: stays empty, the message `URL does not have a valid format` shows in red under the URL field, below the URL hint, and the URL field has `aria-invalid="true"` and a red outline.
 - A URL whose origin equals :BaseUrl:: :ResultArea: shows an error :Alert: `Invalid host`.
 
 # result-urls

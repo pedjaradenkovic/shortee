@@ -8,9 +8,13 @@ func_id: create-short-url
 # empty-form
 `GET /` shows a textbox labelled `URL` (required, type `url`, empty), below it a textbox labelled `Alias` (not required, type `text`, empty), an enabled `Shorten it` button, and no text `Your new URL has been created successfully!`.
 
+# url-hint
+`GET /` shows the text `Paste a long link that starts with http:// or https://` after the URL textbox and before the alias textbox.
+- The `aria-describedby` of the URL textbox includes the `id` of the element with that text.
+
 # create-url
 Submitting :ShortenForm: with URL `https://example.com/some/path` and the alias field empty shows `Your new URL has been created successfully!`.
-- The page has no URL textbox, no alias textbox and no `Shorten it` button.
+- The page has no URL textbox, no alias textbox, no `Shorten it` button and no text `Paste a long link that starts with http:// or https://`.
 
 # create-url-with-alias
 Submitting :ShortenForm: with URL `https://example.com/some/path` and alias `create-with-alias` shows `Your new URL has been created successfully!`.
