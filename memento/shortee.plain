@@ -17,7 +17,7 @@ base:
 
 - :ShortenForm: is the form on the home page, below the hero, with browser autocomplete off.
   - URL field: label `URL` followed by a red `*`, input named `url`, type `url`, required
-  - URL hint, directly under the URL field: the text `Paste a long link that starts with http:// or https://`, 14 px, `#a1a1aa`, always visible; the `aria-describedby` of the URL field refers to it
+  - URL hint, directly under the URL field: the text `Paste a long link that starts with http:// or https://`, 12 px, `#a1a1aa`, always visible; the `aria-describedby` of the URL field refers to it
   - alias field, below the URL hint: label `Alias`, input named `alias`, type `text`, optional, with no length or pattern check in the browser
   - a `Shorten it` button in :PrimaryColor:, right-aligned
 
