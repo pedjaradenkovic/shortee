@@ -25,6 +25,11 @@ After creating a short URL for `https://example.com/line`, `links.jsonl` holds e
 :App: starts with a `links.jsonl` of one `link-created` line with the alias `Mailto1234` and the URL `mailto:someone@example.com`.
 - `GET /Mailto1234` returns HTTP 308 with `Location` `mailto:someone@example.com`, also after a restart of :App:.
 
+# stored-healthz-alias
+:App: starts with a `links.jsonl` of one `link-created` line with the alias `healthz` and the URL `https://example.com/healthz`.
+- `GET /healthz`, without following redirects, returns HTTP 200 with the JSON body `{"status":"ok"}`.
+- After creating another short URL, the file still starts with the same line, byte for byte.
+
 ***acceptance tests***
 
 # cut-off-last-line
