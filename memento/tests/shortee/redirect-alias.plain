@@ -11,4 +11,7 @@ After creating a short URL for `https://example.com/page?x=1` on `/`, a `GET` of
 # redirect-chosen-alias
 After creating a short URL for `https://example.com/chosen` with the alias `chosen-alias`, `GET /chosen-alias`, without following redirects, returns HTTP 308 with `Location` `https://example.com/chosen`.
 
+# redirect-healthz-in-other-case
+After creating a short URL for `https://example.com/health` with the alias `Healthz`, `GET /Healthz`, without following redirects, returns HTTP 308 with `Location` `https://example.com/health`.
+
 ***acceptance tests***
