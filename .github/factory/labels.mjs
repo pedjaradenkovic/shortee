@@ -17,6 +17,16 @@ export const LABELS = {
     color: '5319E7',
     description: 'Add to put what the factory built live. Only the person who added factory:build can.',
   },
+  approveDesign: {
+    name: 'factory:approve-design',
+    color: '5319E7',
+    description: 'Add to approve the mockups of the pull request: the factory then regenerates the code. Only the person who added factory:build can.',
+  },
+  design: {
+    name: 'factory:needs-design',
+    color: 'FBCA04',
+    description: 'The factory waits for the mockups of its pull request to be approved.',
+  },
   answers: {
     name: 'factory:needs-answers',
     color: 'FBCA04',

@@ -17,7 +17,8 @@
 #   resources may change. Then another Claude Code session reviews the change (step ④, the prompt is
 #   .github/factory/review-prompt.md): is it dangerous, unwanted or stupid? When it approves, the factory opens a
 #   pull request on the branch `factory/issue-<number>` and calls factory-regenerate, which regenerates the
-#   code (step ⑤), and factory-preview, which builds the image of the code and tells how to try it (step ⑥).
+#   code (step ⑤; when the mockups changed, only after the starter approves them with `factory:approve-design`, see
+#   the job design), and factory-preview, which builds the image of the code and tells how to try it (step ⑥).
 #   The run then ends with step ⑦ waiting: the starter adds `factory:ship` to the issue to put it live (or a
 #   maintainer merges the pull request). When Claude Code cannot make the change without a developer, the change fails
 #   the check, or the review escalates it, the factory hands the issue to a developer, as for escalate. A change that
@@ -136,7 +137,8 @@ jobs:
     # request of the factory. gate.mjs decides.
     if: >-
       (github.event_name == 'issues' && github.event.action == 'labeled' &&
-       (github.event.label.name == 'factory:build' || github.event.label.name == 'factory:ship')) ||
+       (github.event.label.name == 'factory:build' || github.event.label.name == 'factory:ship' ||
+        github.event.label.name == 'factory:approve-design')) ||
       (github.event_name == 'issue_comment' && github.event.comment.user.type != 'Bot' &&
        ((!github.event.issue.pull_request && (contains(github.event.issue.labels.*.name, 'factory:needs-answers') ||
                                               contains(github.event.issue.labels.*.name, 'factory:build'))) ||
@@ -1097,16 +1099,6 @@ jobs:
               echo
               jq -r '.notes[] | "- \(.)"' "$r"
             fi
-            # The mockups before and after the change (.github/factory/design-section.mjs).
-            design="$(node "$RUNNER_TEMP/tools/design-section.mjs" "$RUNNER_TEMP/factory/check.json" "$BASE" "$(git rev-parse HEAD)")"
-            if [ -n "$design" ]; then
-              echo
-              echo "## Design"
-              echo
-              echo "<!-- factory:design -->"
-              echo "$design"
-              echo "<!-- /factory:design -->"
-            fi
             echo
             echo "Comment on this pull request, or on issue #${ISSUE}, to have the factory revise the memento change or answer a question."
             echo
@@ -1162,9 +1154,6 @@ jobs:
           # The pull request lists its revisions.
           printf -- '- **Revision %s** (`%s`): %s\n' "$REVISION" "$short" "$(tr '\n' ' ' <<<"$description" | sed 's/ *$//')" \
             | node "$t/pr-section.mjs" --append "$PR" revisions Revisions
-          # The mockups of the whole pull request, before and after, as of this revision.
-          design="$(node "$t/design-section.mjs" "$f/check.json" "$BASE" "$COMMIT")"
-          [ -z "$design" ] || node "$t/pr-section.mjs" "$PR" design Design <<<"$design"
           {
             echo "<!-- factory-round revision ${REVISION} -->"
             echo "**Revision ${REVISION}** · \`${short}\`"
@@ -1185,7 +1174,7 @@ jobs:
               jq -r '.notes[] | "- \(.)"' "$f/review.json"
             fi
             echo
-            echo "The code is being regenerated. The factory comments here when the preview is ready."
+            echo "The factory comments here when the preview is ready, or first asks to approve the mockups when they changed."
           } > "$f/comment.md"
           gh issue comment "$REPLY" --body-file "$f/comment.md"
           notes="$(jq '.notes | length' "$f/review.json")"
@@ -1233,7 +1222,7 @@ jobs:
           mkdir -p "$f"
           {
             echo "<!-- factory-approved ${COMMIT} -->"
-            echo "✅ **${APPROVER} approved \`${COMMIT:0:7}\`.** The code is being regenerated; the factory comments on issue #${ISSUE} when the preview is ready."
+            echo "✅ **${APPROVER} approved \`${COMMIT:0:7}\`.** The factory regenerates the code and comments on issue #${ISSUE} when the preview is ready, or first asks to approve the mockups when they changed."
             if [ "$REVIEWED" = true ]; then
               echo
               echo "The review of the factory found problems with this commit, and ${APPROVER} approved it again."
@@ -1257,11 +1246,124 @@ jobs:
     outputs:
       number: ${{ steps.go.outputs.number }}
 
+  # The section Design of the pull request: the mockups that the change adds, changes or deletes, before and after
+  # (.github/factory/design-section.mjs). Before step ⑤, the person who started the factory approves them: when the
+  # images differ from those of the last approved design (or, before any, from the main branch), the issue gets the
+  # label factory:needs-design and the pull request a comment <!-- factory-design-wait <commit> -->, and the code is
+  # regenerated only after the label factory:approve-design (job design-approved). A comment on the pull request
+  # changes them first (a revision round), which shows the design again. After a draft pull request, only the section.
+  design:
+    needs: [gate, pull-request, approved, draft-pull-request]
+    if: >-
+      !cancelled() && (needs.pull-request.result == 'success' || needs.approved.result == 'success' ||
+      (needs.draft-pull-request.result == 'success' && needs.draft-pull-request.outputs.number != ''))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ needs.gate.outputs.issue }}
+      PR: ${{ needs.pull-request.outputs.number || needs.approved.outputs.number || needs.draft-pull-request.outputs.number }}
+      COMMIT: ${{ needs.gate.outputs.commit || needs.pull-request.outputs.commit }}
+      DRAFT: ${{ needs.draft-pull-request.result == 'success' }}
+      STARTER: ${{ needs.gate.outputs.starter }}
+      BRANCH: factory/issue-${{ needs.gate.outputs.issue }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Show the design, and wait for its approval when it changed
+        id: design
+        run: |
+          set -euo pipefail
+          t=.github/factory
+          git fetch -q --no-tags origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
+          commit="${COMMIT:-$(git rev-parse "origin/${BRANCH}")}"
+          base="$(git merge-base HEAD "$commit")"
+          dir="$(dirname "$(yq -r '.spec' factory.yaml)")"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          # No approval to wait for: the code is regenerated, except after a draft pull request (a developer approves).
+          go_on() {
+            echo "wait=false" >> "$GITHUB_OUTPUT"
+            if [ "$DRAFT" = true ]; then echo "regenerate=false"; else echo "regenerate=true"; fi >> "$GITHUB_OUTPUT"
+          }
+          design="$(node "$t/design-section.mjs" "$base" "$commit" "$dir")"
+          if [ -z "$design" ]; then
+            echo "No mockup changed."
+            go_on
+            exit 0
+          fi
+          node "$t/pr-section.mjs" "$PR" design Design <<<"$design"
+          if [ "$DRAFT" = true ]; then
+            go_on
+            exit 0
+          fi
+          approved="$(gh api "repos/${GH_REPO}/issues/${PR}/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]") | .body' \
+            | sed -n 's/^<!-- factory-design-approved \([0-9a-f]\{40\}\) -->.*/\1/p' | tail -n 1)"
+          images=(":(glob)${dir}/**/*.png" ":(glob)${dir}/**/*.jpg" ":(glob)${dir}/**/*.jpeg")
+          if [ -n "$approved" ] && git diff --quiet "$approved" "$commit" -- "${images[@]}"; then
+            echo "The mockups are those of the design approved at ${approved}."
+            go_on
+            exit 0
+          fi
+          {
+            echo "<!-- factory-design-wait ${commit} -->"
+            echo "🎨 **The design of \`${commit:0:7}\` waits for approval.** The section **Design** of this pull request shows the mockups that change, before and after: the regenerated app will look like them."
+            echo
+            echo "- To change them, comment on this pull request: the factory revises the memento change and shows the design again."
+            echo "- When they look right, ${STARTER:+@${STARTER} }add the label \`factory:approve-design\` to issue #${ISSUE}: the factory then regenerates the code and makes the preview."
+          } > "$RUNNER_TEMP/design.md"
+          gh issue comment "$PR" --body-file "$RUNNER_TEMP/design.md"
+          gh issue edit "$ISSUE" --add-label factory:needs-design
+          node "$t/status.mjs" "$ISSUE" 5 waiting "the mockups of pull request #${PR} wait for approval: add the label \`factory:approve-design\` to this issue"
+          echo "wait=true" >> "$GITHUB_OUTPUT"
+          echo "regenerate=false" >> "$GITHUB_OUTPUT"
+    outputs:
+      wait: ${{ steps.design.outputs.wait }}
+      regenerate: ${{ steps.design.outputs.regenerate }}
+      commit: ${{ steps.design.outputs.commit }}
+
+  # The label factory:approve-design by the starter, on the commit whose design the factory showed (gate.mjs): the
+  # comment remembers the approved design, and the code of that commit is regenerated.
+  design-approved:
+    needs: gate
+    if: needs.gate.outputs.mode == 'design'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ needs.gate.outputs.issue }}
+      PR: ${{ needs.gate.outputs.pr }}
+      COMMIT: ${{ needs.gate.outputs.commit }}
+      STARTER: ${{ needs.gate.outputs.starter }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/factory
+          persist-credentials: false
+
+      - run: |
+          set -euo pipefail
+          gh issue comment "$PR" --body "<!-- factory-design-approved ${COMMIT} -->"$'\n'"✅ **${STARTER} approved the design of \`${COMMIT:0:7}\`.** The code is being regenerated; the factory comments on issue #${ISSUE} when the preview is ready."
+          gh issue edit "$ISSUE" --remove-label factory:needs-design --remove-label factory:approve-design
+          node .github/factory/status.mjs "$ISSUE" 5 started "design approved by ${STARTER}"
+
   # A push and a pull request of the workflow token start no workflow, so step ⑤ is called from here. After an approval,
   # it regenerates the approved commit, whatever the branch has by now.
   regenerate:
-    needs: [gate, pull-request, approved]
-    if: "!cancelled() && (needs.pull-request.result == 'success' || needs.approved.result == 'success')"
+    needs: [gate, pull-request, approved, design, design-approved]
+    if: >-
+      !cancelled() && (needs.design.outputs.regenerate == 'true' || needs.design-approved.result == 'success')
     permissions:
       contents: read
       pull-requests: write
@@ -1269,14 +1371,14 @@ jobs:
       actions: read
     uses: ./.github/workflows/factory-regenerate.yml
     with:
-      ref: ${{ needs.gate.outputs.commit || format('factory/issue-{0}', needs.gate.outputs.issue) }}
-      pr: ${{ needs.pull-request.outputs.number || needs.approved.outputs.number }}
+      ref: ${{ needs.design.outputs.commit || needs.gate.outputs.commit || format('factory/issue-{0}', needs.gate.outputs.issue) }}
+      pr: ${{ needs.design-approved.result == 'success' && needs.gate.outputs.pr || needs.pull-request.outputs.number || needs.approved.outputs.number }}
       issue: ${{ needs.gate.outputs.issue }}
     secrets: inherit
 
   # Step ⑥, after a successful regeneration: the image of the code, and the section Preview of the pull request.
   preview:
-    needs: [gate, pull-request, approved, regenerate]
+    needs: [gate, pull-request, approved, design-approved, regenerate]
     if: "!cancelled() && needs.regenerate.result == 'success'"
     permissions:
       contents: read
@@ -1288,14 +1390,14 @@ jobs:
       commit: ${{ needs.regenerate.outputs.commit }}
       code-artifact-id: ${{ needs.regenerate.outputs.code-artifact-id }}
       code-hash: ${{ needs.regenerate.outputs.code-hash }}
-      pr: ${{ needs.pull-request.outputs.number || needs.approved.outputs.number }}
+      pr: ${{ needs.design-approved.result == 'success' && needs.gate.outputs.pr || needs.pull-request.outputs.number || needs.approved.outputs.number }}
       issue: ${{ needs.gate.outputs.issue }}
     secrets:
       DAYTONA_API_KEY: ${{ secrets.DAYTONA_API_KEY }}
 
   # A revision: the reviewer hears on the pull request when it is ready to try (or what went wrong).
   revision-ready:
-    needs: [gate, triage, pull-request, regenerate, preview]
+    needs: [gate, triage, pull-request, design, regenerate, preview]
     if: always() && needs.gate.outputs.mode == 'revision' && needs.pull-request.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -1310,13 +1412,17 @@ jobs:
       COMMIT: ${{ needs.pull-request.outputs.commit }}
       REGENERATE: ${{ needs.regenerate.result }}
       PREVIEW: ${{ needs.preview.result }}
+      DESIGN_WAITS: ${{ needs.design.outputs.wait }}
       URL: ${{ needs.preview.outputs.url }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - run: |
           set -euo pipefail
           what="Revision ${REVISION} (\`${COMMIT:0:7}\`)"
-          if [ "$REGENERATE" = cancelled ] || [ "$PREVIEW" = cancelled ]; then
+          if [ "$DESIGN_WAITS" = true ]; then
+            echo "The design waits for approval: the job design commented."
+            exit 0
+          elif [ "$REGENERATE" = cancelled ] || [ "$PREVIEW" = cancelled ]; then
             echo "Cancelled by a newer run: no comment."
             exit 0
           elif [ "$REGENERATE" != success ]; then
@@ -1350,7 +1456,7 @@ jobs:
     secrets: inherit
 
   failed:
-    needs: [gate, triage, report, memento, memento-check, approval, memento-review, draft-pull-request, hand-over, pull-request, approved]
+    needs: [gate, triage, report, memento, memento-check, approval, memento-review, draft-pull-request, hand-over, pull-request, approved, design, design-approved]
     # (Not when the issue was handed over: a pull request that could not be opened does not stop that.)
     if: failure() && needs.gate.result == 'success' && needs.hand-over.result != 'success'
     runs-on: ubuntu-latest
@@ -1379,7 +1485,9 @@ jobs:
             (needs.memento-check.result == 'success' || needs.memento-check.result == 'failure' || needs.gate.outputs.mode == 'approval') && '3' ||
             (needs.triage.outputs.decision == 'implement' || needs.triage.outputs.decision == 'revise') && '2' || '1' }}
         run: |
-          if [ "$MODE" = approval ]; then
+          if [ "$MODE" = design ]; then
+            node .github/factory/status.mjs "$ISSUE" 5 failure "the factory could not go on with the approved design; see the run, then add the label \`factory:approve-design\` again to retry"
+          elif [ "$MODE" = approval ]; then
             node .github/factory/status.mjs "$ISSUE" "$STEP" failure "the factory could not go on with the approved commit; see the run, then approve pull request #$PR again to retry"
           elif [ -n "$PR" ] && [ "$DECISION" != revise ]; then
             gh issue comment "$REPLY" --body "🔴 The factory could not answer the comment. See [the run]($RUN_URL); comment again to retry."

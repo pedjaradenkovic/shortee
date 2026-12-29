@@ -23,6 +23,10 @@ Everything happens on the issue: you never need to open the pull request.
    - If the request needs a developer (architecture, security, too big), it **hands the issue over** with the
      label `factory:needs-developer`, and says why. It assigns the issue to a developer, who takes over
      and answers on the issue.
+   - If the change alters how a page looks, the factory **shows the new mockups** before it regenerates the code:
+     the pull request gets a section Design, with each changed mockup before and after, and the issue the label
+     `factory:needs-design`. Comment on the pull request to change the design, or add the label
+     `factory:approve-design` to the issue when it looks right; only the starter can.
 4. **Try the change.** When the preview is ready, the status gives its link (or how to run it locally).
    - **Comment on the issue** to have the factory change it, for example *"The disclaimer should be at the bottom of
      the page"*. See [Feedback](#feedback).
@@ -98,6 +102,8 @@ pull request has conflicts with the main branch, resolve them before you approve
 |---|---|---|
 | `factory:build` | a person with the role Triage or higher | starts the factory on the issue; that person is the starter |
 | `factory:ship` | the starter | merges the factory's pull request and deploys it; the factory removes it from anyone else, and says why |
+| `factory:approve-design` | the starter | approves the mockups of the pull request, and the factory regenerates the code; the factory removes it from anyone else, and says why |
+| `factory:needs-design` | the factory | the factory waits for the mockups of its pull request to be approved |
 | `factory:needs-answers` | the factory | the factory waits for answers to its questions |
 | `factory:needs-developer` | the factory | the factory handed the issue to a developer, and assigned it to them |
 
