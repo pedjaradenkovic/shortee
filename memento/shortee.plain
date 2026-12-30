@@ -16,7 +16,7 @@ base:
 - :ShortenedUrl: of a :ShortUrl: is :BaseUrl:, `/`, and its alias, e.g. `http://localhost:3000/abc123`.
 
 - :ShortenForm: is the form on the home page, below the hero, with browser autocomplete off.
-  - URL field: label `URL` followed by a red `*`, input named `url`, type `url`, required
+  - URL field: label `URL` followed by a red `*`, input named `url`, type `url`, required, placeholder `Paste a long link`
   - alias field, below the URL field: label `Alias`, input named `alias`, type `text`, optional, with no length or pattern check in the browser
   - a `Shorten it` button in :PrimaryColor:, right-aligned
 
