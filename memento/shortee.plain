@@ -18,7 +18,7 @@ base:
 - :ShortenForm: is the form on the home page, below the hero, with browser autocomplete off.
   - URL field: label `URL` followed by a red `*`, input named `url`, type `url`, required
   - alias field, below the URL field: label `Alias`, input named `alias`, type `text`, optional, with no length or pattern check in the browser
-  - a `Shorten it` button in :PrimaryColor:, right-aligned
+  - a `Shorten URL` button in :PrimaryColor:, right-aligned
 
 - :ResultArea: is the area below the hero, and below :ShortenForm: when the page has it, that shows the outcome of the last submission.
 
@@ -61,7 +61,7 @@ base:
 
 # create-short-url
 `GET /` shows :ShortenForm: below the hero, with both fields and :ResultArea: empty; submitting it with a valid URL, and with the alias field empty or holding a valid alias that is not taken, stores a new :ShortUrl:.
-- While a submission is pending, the `Shorten it` button is disabled and shows a spinner.
+- While a submission is pending, the `Shorten URL` button is disabled and shows a spinner.
 - `url` is the URL field value with surrounding whitespace removed.
 - `alias` is the alias field value with surrounding whitespace removed; when that is empty, a new :GeneratedAlias: that no :ShortUrl: has yet.
 - :ResultArea: shows a success :Alert: `Your new URL has been created successfully!`.
@@ -93,7 +93,7 @@ Every :ShortUrl: outlives the running :App:: after a restart, or once another ve
 # shorten-another
 After a successful submission, :ResultArea: ends with a link `Shorten another` to `/`, below the `New URL` entry.
 - It opens in the same tab.
-- It looks like the `Shorten it` button: in :PrimaryColor:, right-aligned.
+- It looks like the `Shorten URL` button: in :PrimaryColor:, right-aligned.
 - It is not shown on `GET /` or after a rejected submission.
 - The page after a successful submission looks like [home-success](resources/design/home-success.png).
 
