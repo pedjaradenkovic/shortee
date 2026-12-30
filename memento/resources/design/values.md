@@ -19,6 +19,7 @@ a slash.
 - Label: 16/24 bold, 8 above its field; the asterisk of a required field in `#f87171`.
 - Text field: full width, transparent background, 1 border in `#3f3f46`, radius 8, padding 10 above and below and 12
   left and right. A focused field has a 2 outline in `#e0ff6e`.
+- Placeholder: 16/24 regular in `#71717a`.
 - Invalid field: a 2 outline in `#f87171`, and its message in 14/20 `#f87171`, 8 below the field.
 
 ## Buttons
